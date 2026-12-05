@@ -1,0 +1,47 @@
+name: Compilar juego
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar estos scripts
+        uses: actions/checkout@v4
+
+      - name: Instalar herramientas
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential binutils-arm-none-eabi gcc-arm-none-eabi libnewlib-arm-none-eabi libpng-dev
+
+      - name: Descargar pokeemerald-expansion
+        run: |
+          git clone https://github.com/rh-hideout/pokeemerald-expansion juego
+          cd juego
+          git checkout 5591baff84eb961bd57d77476b7971b8df0a57f3
+
+      - name: Aplicar cambios (Pokédex completa, DexNav, tienda, dificultad)
+        working-directory: juego
+        run: |
+          python3 ../scripts/repartir_pokemon.py
+          python3 ../scripts/activar_dexnav.py
+          python3 ../scripts/tienda_evolutiva.py
+          python3 ../scripts/dificultad.py
+
+      - name: Compilar
+        working-directory: juego
+        run: make -j"$(nproc)"
+
+      - name: Preparar descarga
+        run: |
+          mkdir descarga
+          cp juego/pokeemerald.gba "descarga/Pokemon Esmeralda Completa.gba"
+          cp juego/donde_encontrar.csv descarga/
+
+      - name: Subir el juego
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pokemon-Esmeralda-Completa
+          path: descarga/
